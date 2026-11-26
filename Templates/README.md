@@ -30,6 +30,7 @@ Then add `AppSrc\UnitTests.src` to your workspace's project list and compile *th
 | Template | Becomes | What it is |
 |---|---|---|
 | `UnitTests.src.template` | `AppSrc\UnitTests.src` | The test program. Compile and run this one. |
-| `UnitTests.cfg.template` | `AppSrc\UnitTests.cfg` | Its project settings — 64-bit, manifests off for build servers. |
+| `UnitTests.cfg.template` | `AppSrc\UnitTests.cfg` | Its project settings — 64-bit, the manifest embedded but never written, for build servers. |
+| `UnitTests64.exe.manifest.template` | `AppSrc\UnitTests64.exe.manifest` | The program's manifest, a fixed file: the new common controls and DPI awareness. Name it `UnitTests.exe.manifest` for a 32-bit program. |
 | `oUnit_Tests.pkg.template` | `AppSrc\oUnit_Tests.pkg` | The root fixture — the only file you edit to add tests. |
 | `oExample-Tests.pkg.template` | `AppSrc\oExample-Tests.pkg` | A worked example to copy, rename, and eventually delete. |

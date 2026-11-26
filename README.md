@@ -39,13 +39,14 @@ SetupUnitTests.bat -AddProject
 > *"Library ... is a local library and therefore its install files are ignored."* Run the
 > `SetupUnitTests.bat` inside the library folder instead.
 
-That drops four files into `AppSrc` and adds `UnitTests.src` to the workspace's project
+That drops five files into `AppSrc` and adds `UnitTests.src` to the workspace's project
 list (drop `-AddProject` to add the project yourself in the Studio):
 
 | Copied out as | What it is |
 |---|---|
 | `AppSrc\UnitTests.src` | The test program. **This is the one you add as a project and compile.** You should not need to edit it again. |
-| `AppSrc\UnitTests.cfg` | Its project settings: 64-bit, manifest generation off for build-server compatibility, and the program icon. |
+| `AppSrc\UnitTests.cfg` | Its project settings: 64-bit, the manifest embedded but never written (build-server compatible), and the program icon. |
+| `AppSrc\UnitTests64.exe.manifest` | The program's manifest, a fixed file kept with the source: the new common controls and DPI awareness. Name it `UnitTests.exe.manifest` for a 32-bit program. Most `.gitignore` files leave out `*.exe.manifest` - add an exception for this one (`!**/AppSrc/**/UnitTests*.exe.manifest`). |
 | `AppSrc\oUnit_Tests.pkg` | The root fixture - **the only file you edit to add tests**: one `Use` line per test file. |
 | `AppSrc\oExample-Tests.pkg` | A worked example showing the fixture shape and the common assertions. Copy it, rename it, delete it when you are done with it. |
 
@@ -92,7 +93,7 @@ at the source - which is exactly what the folder prevents.
 ### Getting Started (DataFlex 19.1 - 25)
 
 
-The framework code itself is self-sustaining aside from the DataFlex APIs and compiles from DataFlex 19.1 up. Below DataFlex 26 there is no package manager, so add DFUnit the classic way - a library entry pointing at a workspace file for your release - and set the test program up by hand: copy the four files from `Templates` into your workspace's `AppSrc` and drop the `.template` suffix.
+The framework code itself is self-sustaining aside from the DataFlex APIs and compiles from DataFlex 19.1 up. Below DataFlex 26 there is no package manager, so add DFUnit the classic way - a library entry pointing at a workspace file for your release - and set the test program up by hand: copy the five files from `Templates` into your workspace's `AppSrc` and drop the `.template` suffix.
 
 **A workspace file ships for each of these versions:** `DFUnit-19.1.sws`, `DFUnit-20.1.sws`, `DFUnit-23.0.sws`, `DFUnit-24.0.sws` and `DFUnit-25.0.sws`, beside `RDC-DFUnit-Library.sws` for the package manager of DataFlex 26. Point your library entry at the one of your version. For a version in between, copy one and change `Version=`; the file is six lines.
 
@@ -104,10 +105,11 @@ Now let's walk through the essentials:
 
 Should you wish to create a new project that is build-server compatible perform the following actions:
 
-1. Disable Build Manifest and Embed Manifest (the template does): `df-cli` does not write a manifest, and
-   with them on a build-server build stops with *"manifest file cannot be found"*. The price: Windows gives the
-   program the old common controls, and the buttons of the test-runner window show their text only. A program
-   built in the Studio can have them on - the Studio writes the manifest - and its buttons show their images.
+1. Keep the manifest as a fixed file and only embed it - Build Manifest off, Embed Manifest on (the templates
+   do): `df-cli` does not write a manifest, so with Build Manifest on a build-server build stops with
+   *"manifest file cannot be found"*. With a fixed `UnitTests64.exe.manifest` beside the source both the Studio
+   and `df-cli` embed it, and Windows gives the program the new common controls. Without any manifest the
+   program gets the old ones, and the buttons of the test-runner window show their text only.
 2. Disable suffixes on 64-bit if your build script expects an unsuffixed executable name.
 
 #### Project source

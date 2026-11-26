@@ -10,11 +10,12 @@
     The test program and the test files, though, belong to your workspace and have to
     be writable - and the program in particular MUST live in your own AppSrc, because
     DataFlex resolves a project name against the workspace's own AppSrc path only,
-    never against a library's. So this script copies all four out of the package and
+    never against a library's. So this script copies all five out of the package and
     clears the read-only attribute they inherit from it:
 
         UnitTests.src       the test program - add it to the workspace's projects
-        UnitTests.cfg       its project settings: 64-bit, manifests off
+        UnitTests.cfg       its project settings: 64-bit, the manifest embedded
+        UnitTests64.exe.manifest  the program's manifest - a fixed file kept with the source
         oUnit_Tests.pkg     the root fixture - one Use line per test file
         oExample-Tests.pkg  a worked example to copy for your own tests
 
