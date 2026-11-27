@@ -125,7 +125,10 @@ CompilerWarnings On
             Get Is_Critical iErrNum to oInfo.bFatal
             Move (not(IsUnhandledError(Self, iErrNum))) to oInfo.bUser
             
-//            Send TrackError of ghoErrorTracker oInfo
+            // Hands the error to the tracker: an unexpected error fails the test, an expected one (ExpectError)
+            // is checked off. Commented out from July 2025 until 0.1.2 by mistake - every error in a test was then
+            // swallowed and the test passed.
+            Send TrackError of ghoErrorTracker oInfo
         End
         
         // mark that we are no longer processing an error 
