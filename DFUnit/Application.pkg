@@ -12,6 +12,7 @@ Use DFUnit\Testing.pkg
 Use DFUnit\Fixturing.pkg
 Use DFUnit\Reporting.pkg
 Use DFUnit\Results\StatisticsCollector.pkg
+Use DFUnit\Coverage.pkg
 
 Class cDFUnitTestApplication is a cDFUnitFixture
     
@@ -48,6 +49,9 @@ Class cDFUnitTestApplication is a cDFUnitFixture
         // the framework's built-in one. AutoRun also skips the built-in window automatically when a
         // main panel already exists, so a host with its own UI normally needs to set nothing.
         Property Boolean pbUseBuiltInUI True
+        // --coverage <file>: where the names of the methods the test run called are written. Blank = none.
+        // Needs "Define DFUNIT_ENABLE_COVERAGE for 1" before the test program's Use of DFUnit.pkg.
+        Property String psCoverageFile ""
 
         Property String psUnitTestTestingPackage
         Property String[] psUnitTestTestingPackageArray
@@ -87,6 +91,8 @@ Class cDFUnitTestApplication is a cDFUnitFixture
                     Send DFUnit_ConsoleWriteLn "  -f, --filter <text>  run only the tests whose name contains <text>; several texts"
                     Send DFUnit_ConsoleWriteLn "                       separated by ';', or the option repeated, select more tests"
                     Send DFUnit_ConsoleWriteLn "  -l, --list           print the names of the tests (those --filter selects) and exit"
+                    Send DFUnit_ConsoleWriteLn "  --coverage <file>    write the names of the methods the tests called to <file>; needs"
+                    Send DFUnit_ConsoleWriteLn "                       Define DFUNIT_ENABLE_COVERAGE for 1 before Use DFUnit.pkg"
                     Send DFUnit_ConsoleWriteLn "  -g, --gui            show the test-runner window"
                     Send DFUnit_ConsoleWriteLn "  -n, --no-autorun     open the window without running the tests"
                     Send DFUnit_ConsoleWriteLn "  -h, --help           this text"
@@ -131,6 +137,25 @@ Class cDFUnitTestApplication is a cDFUnitFixture
                         Set psFileName to sAbsolutePath
                     End_Object
                     Send AddReporter oXMLReporter
+                    Case Break
+                Case (sArgument = "--coverage")
+                    If (iArgCount - iIndex <= 0) Begin
+                        Send DFUnit_ConsoleWriteLn "No coverage file has been specified."
+                        Send DFUnit_ConsoleExit -1
+                    End
+                    Increment iIndex
+                    Move (Argument(hoCommandLine, iIndex)) to sArgument
+                    #IFDEF DFUNIT_ENABLE_COVERAGE
+                    String sCoveragePath
+                    If (not(DFUnit_AbsolutPath(sArgument, (&sCoveragePath)))) Begin
+                        Send DFUnit_ConsoleWriteLn "Invalid coverage file name."
+                        Send DFUnit_ConsoleExit -1
+                    End
+                    Set psCoverageFile to sCoveragePath
+                    #ELSE
+                    Send DFUnit_ConsoleWriteLn "--coverage needs the line 'Define DFUNIT_ENABLE_COVERAGE for 1' before 'Use DFUnit.pkg' in the test program."
+                    Send DFUnit_ConsoleExit -1
+                    #ENDIF
                     Case Break
             Case End
         Loop
@@ -217,12 +242,39 @@ Class cDFUnitTestApplication is a cDFUnitFixture
     Procedure ManualRunTests
         Send ClearTestCounters
         Send ClearErrorTracker of ghoErrorTracker
+        #IFDEF DFUNIT_ENABLE_COVERAGE
+        // Coverage counts the test run only, not what the program did before it.
+        Send DFUnit_CoverageClear
+        #ENDIF
         
         // Start Testing
         Send Reporters_Start Self
         Send RunWholeFixture Self
         Send Reporters_Finish Self
-    End_Procedure    
+        #IFDEF DFUNIT_ENABLE_COVERAGE
+        Send WriteCoverageFile
+        #ENDIF
+    End_Procedure
+
+    #IFDEF DFUNIT_ENABLE_COVERAGE
+    // --coverage: the names of the methods the test run called, to psCoverageFile.
+    { Visibility=Private }
+    Procedure WriteCoverageFile
+        String sFileName
+        Integer iCount
+        Get psCoverageFile to sFileName
+        If (sFileName = "") Begin
+            Procedure_Return
+        End
+        Move (DFUnit_CoverageWrite(sFileName)) to iCount
+        If (iCount < 0) Begin
+            Send DFUnit_ConsoleWriteLn ("Coverage: the file could not be written: " + sFileName)
+        End
+        Else Begin
+            Send DFUnit_ConsoleWriteLn ("Coverage: " + String(iCount) + " methods called, written to " + sFileName)
+        End
+    End_Procedure
+    #ENDIF    
     
     // Overrides for the cDFUnitFixture /////////////////////////////
     

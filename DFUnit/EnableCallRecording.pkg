@@ -1,4 +1,21 @@
+// Recording of method calls. Two switches, each a define before the test program's Use of DFUnit.pkg:
+//   DFUNIT_ENABLE_MESSAGE_CALL_TESTING - AssertCalled: was this message called in this test?
+//   DFUNIT_ENABLE_COVERAGE             - the --coverage file: which methods did the test run call? (Coverage.pkg)
+// Either one replaces Handle$message - the command every Procedure and Function is made of - so that every
+// method compiled from here on records its own call before its code runs. DFUnit's own methods are compiled
+// before this, and are not recorded.
 #IFDEF DFUNIT_ENABLE_MESSAGE_CALL_TESTING
+    #IFNDEF DFUNIT_RECORD_CALLS
+Define DFUNIT_RECORD_CALLS for 1
+    #ENDIF
+#ENDIF
+#IFDEF DFUNIT_ENABLE_COVERAGE
+    #IFNDEF DFUNIT_RECORD_CALLS
+Define DFUNIT_RECORD_CALLS for 1
+    #ENDIF
+#ENDIF
+
+#IFDEF DFUNIT_RECORD_CALLS
 Use UI
 
 {Visibility=Private}
@@ -11,7 +28,12 @@ Use UI
         #ELSE
             Handle$message$2 !1 !2 !3 !4 !5 !6 !7 !8 !9
         #ENDIF
-        
+
+        #IFDEF DFUNIT_ENABLE_COVERAGE
+            Move (DFUnit_CoverageRecord(!1, "!1")) to giDFUnit_CoverageVoid
+        #ENDIF
+
+        #IFDEF DFUNIT_ENABLE_MESSAGE_CALL_TESTING
         // DFUnit register call if a flex call.
         #IFSAME !3 Global
             Move !1 to gaDFUnit_RecordedGlobalMessages[SizeOfArray(gaDFUnit_RecordedGlobalMessages)]
@@ -25,13 +47,19 @@ Use UI
                 #ENDIF
             #ENDIF
         #ENDIF
+        #ENDIF
     #ELSE
         #IFSAME !3 DESKTOP
             Handle$message$2 !1 !2 for cDesktop !4 !5 !6 !7 !8 !9
         #ELSE
             Handle$message$2 !1 !2 !3 !4 !5 !6 !7 !8 !9
         #ENDIF
-        
+
+        #IFDEF DFUNIT_ENABLE_COVERAGE
+            Move (DFUnit_CoverageRecord(!1_!2, "!1_!2")) to giDFUnit_CoverageVoid
+        #ENDIF
+
+        #IFDEF DFUNIT_ENABLE_MESSAGE_CALL_TESTING
         // DFUnit register call if a flex call.
         #IFSAME !4 Global
             Move !1_!2 to gaDFUnit_RecordedGlobalMessages[SizeOfArray(gaDFUnit_RecordedGlobalMessages)]
@@ -44,6 +72,7 @@ Use UI
                     Move Self to gaDFUnit_RecordedMessagesObjects[SizeOfArray(gaDFUnit_RecordedMessagesObjects)]
                 #ENDIF
             #ENDIF
+        #ENDIF
         #ENDIF
     #ENDIF
 #ENDCOMMAND

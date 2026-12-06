@@ -269,3 +269,24 @@ UnitTests64.exe -c -o test_results.xml                 all tests, JUnit XML for 
 UnitTests64.exe -c -f "Easter;Whitsun"                 only the tests with Easter or Whitsun in the name
 UnitTests64.exe -l -f Easter                           list them first
 ```
+
+`--coverage <file>`, writes the names of the methods the test run called to `<file>`, one a line, in
+lowercase and as DataFlex names its messages: `msg_<name>` for a procedure, `get_<name>` for a function,
+`set_<name>` for a `Procedure Set`. It needs one line in the test program, before `Use DFUnit.pkg`:
+
+```
+Define DFUNIT_ENABLE_COVERAGE for 1
+Use DFUnit.pkg
+```
+
+With it, every method compiled after `DFUnit.pkg` records its own name the first time it runs (DFUnit's
+own methods are compiled before, and are not recorded). Without it nothing is recorded, nothing extra is
+compiled in, and `--coverage` ends the run with -1. The count starts with the test run: a method that
+only runs while the program starts is not counted. Two methods of the same name, in different classes,
+share the one name. A tool that knows the source compares the names with the methods there -
+[DFUnitTestBuilder](https://github.com/NilsSve/DFUnitTestBuilder) lists the methods no test calls, riskiest
+first, and writes test stubs for them.
+
+```
+UnitTests64.exe -c --coverage coverage.txt             run the tests and write the methods they called
+```

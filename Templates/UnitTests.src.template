@@ -15,10 +15,15 @@
 //                                      exit 0 (all passed) or -1 (a test failed)
 //     UnitTests64.exe -c -o result.xml the same, plus JUnit XML for a build server
 //     UnitTests64.exe -n               open the window but do not run on startup
+//     UnitTests64.exe -c --coverage cov.txt
+//                                      also write the methods the tests called
+//                                      to cov.txt (needs the Define below)
 //
 // Nothing else in this file needs to change - new tests are added by editing
 // oUnit_Tests.pkg.
 
+// To record which methods the tests call (--coverage), remove the // below:
+// Define DFUNIT_ENABLE_COVERAGE for 1
 Use DFUnit.pkg
 
 Object oApplication is a cApplication

@@ -1,0 +1,122 @@
+// Test coverage: which methods did the test run call?
+//
+// Switched on in the test program, before its Use of DFUnit.pkg:
+//
+//     Define DFUNIT_ENABLE_COVERAGE for 1
+//     Use DFUnit.pkg
+//
+// and asked for on the command line: UnitTests.exe -c --coverage <file>. Every method compiled after
+// DFUnit.pkg then records its name the first time it runs (EnableCallRecording.pkg puts the call in
+// front of the method's code), and when the tests have run, the names are written to the file: one
+// method a line, lowercase, as DataFlex names its messages - msg_<name> for a procedure, get_<name>
+// for a function, set_<name> for a "Procedure Set". A tool that knows the source (DFUnitTestBuilder)
+// compares them with the methods there; what was never called has no test.
+//
+// The record counts from the start of the test run: a method that only runs while the program starts,
+// before the tests, is not counted. Two classes with a method of the same name share the one name.
+// Without the define nothing is recorded and nothing of this is compiled in.
+
+#IFDEF DFUNIT_ENABLE_COVERAGE
+
+Use seq_chnl.pkg
+
+// The names of the methods called, indexed by message number; "" = not called (yet). A global method's
+// message number is below zero (measured: a Function ... Global was -77687), so those have a list of their
+// own, indexed by the number without its minus sign.
+{ Visibility=Private }
+Global_Variable String[] gasDFUnit_CoverageNames
+{ Visibility=Private }
+Global_Variable String[] gasDFUnit_CoverageGlobalNames
+
+// What DFUnit_CoverageRecord returns to; nothing reads it.
+{ Visibility=Private }
+Global_Variable Integer giDFUnit_CoverageVoid
+
+// Put in front of every method's code: the first call of a message keeps its name. A function used in a Move,
+// not a procedure: a Send in the replacement command breaks methods with a parameter named like a command
+// (measured: a String sEnd parameter gave error 4330 "Reserved word used").
+{ Visibility=Private }
+Function DFUnit_CoverageRecord Global Integer iMessage String sName Returns Integer
+    If (iMessage < 0) Begin
+        Move (0 - iMessage) to iMessage
+        If (iMessage >= SizeOfArray(gasDFUnit_CoverageGlobalNames)) Begin
+            Move sName to gasDFUnit_CoverageGlobalNames[iMessage]
+            Function_Return 0
+        End
+        If (gasDFUnit_CoverageGlobalNames[iMessage] = "") Begin
+            Move sName to gasDFUnit_CoverageGlobalNames[iMessage]
+        End
+        Function_Return 0
+    End
+    If (iMessage >= SizeOfArray(gasDFUnit_CoverageNames)) Begin
+        Move sName to gasDFUnit_CoverageNames[iMessage]
+        Function_Return 0
+    End
+    If (gasDFUnit_CoverageNames[iMessage] = "") Begin
+        Move sName to gasDFUnit_CoverageNames[iMessage]
+    End
+    Function_Return 0
+End_Function
+
+// Forgets every call so far: the test run starts counting from here.
+{ Visibility=Private }
+Procedure DFUnit_CoverageClear Global
+    String[] asEmpty
+    Move asEmpty to gasDFUnit_CoverageNames
+    Move asEmpty to gasDFUnit_CoverageGlobalNames
+End_Procedure
+
+// The names called, lowercase, sorted, each once.
+{ Visibility=Private }
+Function DFUnit_CoverageCalledNames Global Returns String[]
+    String[] asNames asSorted
+    Integer iIterator iCount
+    String sName sLast
+
+    For iIterator from 0 to (SizeOfArray(gasDFUnit_CoverageNames) - 1)
+        If (gasDFUnit_CoverageNames[iIterator] <> "") Begin
+            Move (Lowercase(gasDFUnit_CoverageNames[iIterator])) to asNames[SizeOfArray(asNames)]
+        End
+    Loop
+    For iIterator from 0 to (SizeOfArray(gasDFUnit_CoverageGlobalNames) - 1)
+        If (gasDFUnit_CoverageGlobalNames[iIterator] <> "") Begin
+            Move (Lowercase(gasDFUnit_CoverageGlobalNames[iIterator])) to asNames[SizeOfArray(asNames)]
+        End
+    Loop
+    Move (SortArray(asNames)) to asNames
+    Move 0 to iCount
+    Move "" to sLast
+    For iIterator from 0 to (SizeOfArray(asNames) - 1)
+        Move asNames[iIterator] to sName
+        If (sName <> sLast) Begin
+            Move sName to asSorted[iCount]
+            Increment iCount
+            Move sName to sLast
+        End
+    Loop
+    Function_Return asSorted
+End_Function
+
+// Writes the names called to sFileName, one a line, after a comment line. Returns the number of names,
+// or -1 when no channel was free.
+{ Visibility=Private }
+Function DFUnit_CoverageWrite Global String sFileName Returns Integer
+    String[] asNames
+    Integer iCh iIterator
+
+    Move (DFUnit_CoverageCalledNames()) to asNames
+    Get Seq_New_Channel to iCh
+    If (iCh = DF_SEQ_CHANNEL_NOT_AVAILABLE) Begin
+        Function_Return -1
+    End
+    Direct_Output channel iCh sFileName
+    Writeln channel iCh "# DFUnit coverage: the methods the test run called, one a line (msg_ = procedure, get_ = function, set_ = Procedure Set)"
+    For iIterator from 0 to (SizeOfArray(asNames) - 1)
+        Writeln channel iCh asNames[iIterator]
+    Loop
+    Close_Output channel iCh
+    Send Seq_Release_Channel iCh
+    Function_Return (SizeOfArray(asNames))
+End_Function
+
+#ENDIF
