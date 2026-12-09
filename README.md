@@ -221,6 +221,11 @@ The window opens in the size and at the place it had when it was closed, as long
 of the application object is True (the default). They are kept in the registry, under `psCompany` and
 `psProduct` of the application object. In a console run (`-c`) the window is never shown.
 
+A test that needs a window - to host a control such as an editor - should not page a `Panel` for it in a
+console run. A `Panel` shows for a moment when it is paged, even with `Visible_State` False: a blink on the
+screen for each test. It also makes itself the program's main panel and the desktop's main window. Make the
+host a `ModalPanel` and page it without `Popup`: it shows nothing, and it changes neither.
+
 ### Application options
 
 `psTestFixtureName`, Defines the name of the root fixture (The TestApplication).
