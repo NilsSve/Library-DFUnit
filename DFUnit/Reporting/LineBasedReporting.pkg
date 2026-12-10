@@ -142,6 +142,10 @@ Class cDFUnitLineBasedReporter_Mixin is a Mixin
             Set TextBackColor to clEditorBackGround
             Send PrintLn (" [Ok]")
         End
+        Else If (Current_Test_Skipped(hEnv)) Begin
+            Set TextBackColor to clEditorBackGround
+            Send PrintLn (" " + CS_SkippedClause + If((CurrentTestSkipReason(hEnv) <> ""), (" " + CurrentTestSkipReason(hEnv)), ""))
+        End
         Send DecreaseScope
     End_Procedure
     
@@ -152,6 +156,10 @@ Class cDFUnitLineBasedReporter_Mixin is a Mixin
         Send Line
         Send PrintLn (SFormat("Assertions: %1/%2", TotalSucceededAssertions(hEnv), sTotalAssertions))
         Send PrintLn (SFormat("Tests: %1/%2", TotalSucceededTests(hEnv), TotalTests(hEnv)))
+        // Only when a test was skipped: a run without one reads as it always did
+        If (TotalSkippedTests(hEnv) > 0) Begin
+            Send PrintLn ("Skipped: " + String(TotalSkippedTests(hEnv)))
+        End
         // Failures = assertion failures (test ran but assertion was wrong).
         // Distinct from Errors below, which counts DataFlex runtime errors
         // raised during a test (exception, missing file, etc.). Matches the
@@ -162,7 +170,7 @@ Class cDFUnitLineBasedReporter_Mixin is a Mixin
         If (TestsSucceeded(hEnv)) Begin
 //            Set Color to clLime
             Set TextBackColor to clEditorBackGround
-            Send PrintLn "Tests: Succeeded!"
+            Send PrintLn ("Tests: Succeeded!" + If((TotalSkippedTests(hEnv) > 0), (" (" + String(TotalSkippedTests(hEnv)) + " skipped)"), ""))
         End
         Else Begin
             Set TextBackColor to clRed 

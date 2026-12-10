@@ -4,6 +4,8 @@ Use seq_chnl.pkg
 
 // Note; Needs to be defined before the "DFUnit\" Use statements below.
 Define CS_FailedClause for "[Failed!]" 
+// A test that called Skip (0.1.4): neither passed nor failed
+Define CS_SkippedClause for "[Skipped]"
 
 Use DFUnit\Version.pkg
 Use DFUnit\GUI.pkg

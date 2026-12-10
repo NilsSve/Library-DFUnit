@@ -9,7 +9,7 @@
             "SetupUnitTests.ps1"
         ],
         "license": "MIT",
-        "version": "0.1.3"
+        "version": "0.1.4"
     },
     "paths": {
         "configFile": "Config.ws"

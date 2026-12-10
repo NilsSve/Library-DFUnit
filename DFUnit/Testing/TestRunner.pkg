@@ -25,6 +25,11 @@ Class cDFUnitTestRunner_Mixin is a Mixin
         
         { Visibility=Private }
         Property Handle phCurrentTest 0
+        // The current test called Skip (Skip_Test), and why
+        { Visibility=Private }
+        Property Boolean pbCurrentTest_Skipped False
+        { Visibility=Private }
+        Property String psCurrentTest_SkipReason ""
         
         { Visibility=Public }
         Property Boolean pShowDFUnitErrorInDebugger False
@@ -68,10 +73,14 @@ Class cDFUnitTestRunner_Mixin is a Mixin
         Send DisableErrorTracker of ghoErrorTracker
         Send Reporters_EndTest Self
         
-        Boolean bSucceeded
+        Boolean bSucceeded bSkipped
         Get Current_Test_Succeeded to bSucceeded
+        Get Current_Test_Skipped to bSkipped
         If bSucceeded Begin
             Send IncreaseTotalSucceededTests
+        End
+        Else If bSkipped Begin
+            Send IncreaseTotalSkippedTests
         End
         
         // Update assert and error status.
@@ -91,7 +100,33 @@ Class cDFUnitTestRunner_Mixin is a Mixin
         // The error count is per test too. Before 0.1.2 it was never cleared, so after one test had an
         // unexpected error every later test was reported as failed and the error total kept growing.
         Set pulCurrentTest_Errors to 0
+        Set pbCurrentTest_Skipped to False
+        Set psCurrentTest_SkipReason to ""
     End_Procedure
+
+    // A test's Skip: the current test is skipped, for sReason (Current_Test_Skipped).
+    { Visibility=Private }
+    Procedure Skip_Test String sReason
+        Set pbCurrentTest_Skipped to True
+        Set psCurrentTest_SkipReason to sReason
+    End_Procedure
+
+    // The current test called Skip, and has no failed assertion and no unexpected error: it is neither passed
+    // nor failed.
+    { Visibility=Private }
+    Function Current_Test_Skipped Returns Boolean
+        If (pbCurrentTest_Skipped(Self) = False) ;
+            Function_Return False
+        If (pulCurrentTest_AssertsFailed(Self) > 0 or pulCurrentTest_Errors(Self) > 0) ;
+            Function_Return False
+        Function_Return True
+    End_Function
+
+    // Why the current test was skipped: the text it gave Skip.
+    { Visibility=Private }
+    Function CurrentTestSkipReason Returns String
+        Function_Return (psCurrentTest_SkipReason(Self))
+    End_Function
     
     { Visibility=Private }
     Function Current_Test Returns Handle
@@ -107,12 +142,15 @@ Class cDFUnitTestRunner_Mixin is a Mixin
         Get pulCurrentTest_Errors to ulTemp
         If (ulTemp > 0) ;
             Function_Return False
+        // A skipped test has not passed either
+        If (pbCurrentTest_Skipped(Self)) ;
+            Function_Return False
         Function_Return True
     End_Function
     
     { Visibility=Private }
     Function Current_Test_Failed Returns Boolean
-        Function_Return (Current_Test_Succeeded(Self) = False)
+        Function_Return (Current_Test_Succeeded(Self) = False and Current_Test_Skipped(Self) = False)
     End_Function
     
     { Visibility=Private }

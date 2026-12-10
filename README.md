@@ -186,6 +186,23 @@ Procedure AssertDTAreEqual DateTime Expected DateTime Actual String sAssertMessa
 ...
 ```
 
+#### Skipping a test
+
+A test that is not written yet, or cannot run here, can be skipped (0.1.4 and later). It counts as neither
+passed nor failed: the output shows `[Skipped]` and the reason, the summary counts it apart, and the JUnit XML
+has a `<skipped>` element. A run with only passed and skipped tests still exits with 0.
+
+```DataFlex
+{ Published=True }
+Procedure Test_Tax
+    Send Skip "Tax: TODO - not filled in yet"
+    Procedure_Return
+End_Procedure
+```
+
+Skip does not end the test, so return right after it. A failed assertion or an unexpected error in the same
+test still makes it a failed test.
+
 #### Using tests with Errors
 
 DataFlex works with error numbers and as such we are able to expect them in block-like statements like the following.

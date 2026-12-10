@@ -16,6 +16,8 @@ Struct tDFUnitTestResult
     UBigInt ulFailedAssertions
     UBigInt ulSucceededAssertions
     UBigInt ulErrors
+    Boolean bSkipped        // it called Skip, and did not fail
+    String  sSkipReason
     
     tDFUnitFailedAssert[] aFailedAssertions
     tDFUnitErrorInfo[] aErrors
@@ -173,6 +175,8 @@ Class cDFUnitResultCollector_Mixin is a Mixin
         Get CurrentTestFailedAssertions of ghoTestApplication to oResult.ulFailedAssertions
         Get CurrentTestSucceededAssertions of ghoTestApplication to oResult.ulSucceededAssertions
         Get CurrentTestErrors of ghoTestApplication to oResult.ulErrors
+        Get Current_Test_Skipped of ghoTestApplication to oResult.bSkipped
+        Get CurrentTestSkipReason of ghoTestApplication to oResult.sSkipReason
         
         Move (RemoveFromArray(aTestStack, iTopIndex)) to aTestStack
         Set paTestStack to aTestStack

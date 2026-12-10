@@ -2,6 +2,10 @@ Use cRichEdit.pkg
 #IFNDEF clEditorBackGround
     Define clEditorBackGround for (RGB(36, 49, 68)) // HTML 243144
 #ENDIF
+// The background of a skipped test's line: grey, apart from the red of a failed one
+#IFNDEF clDFUnitSkippedBackGround
+    Define clDFUnitSkippedBackGround for (RGB(88, 88, 88))
+#ENDIF
 
 Use DFUnit\Reporting\LineBasedReporting.pkg
 
@@ -138,6 +142,9 @@ Class cDFUnitUIListReporter is a cDFUnitUIListInmediateReporter
                 End
             End
             Set TextBackColor to clRed
+        End
+        Else If (sMessage contains CS_SkippedClause) Begin
+            Set TextBackColor to clDFUnitSkippedBackGround
         End
         Else Begin
             Set TextBackColor to clEditorBackGround

@@ -8,6 +8,14 @@ Use DFUnit\CallRecording.pkg
 
 Class cDFUnitAssert_Mixin is a Mixin
     
+    // The test is skipped: it counts as neither passed nor failed, and the reports show it apart with sReason -
+    // "[Skipped]" in the output, <skipped> in the JUnit XML. For a test not written yet, or one that cannot run
+    // here. Skip does not end the test: return right after it (Procedure_Return). A failed assertion or an
+    // unexpected error in the same test makes it a failed test after all. Since 0.1.4.
+    Procedure Skip String sReason
+        Send Skip_Test of ghoTestApplication sReason
+    End_Procedure
+    
     Procedure Assert Boolean bCondition String sOptAssertMessage
         If bCondition Begin
             Send Succeed_Assert of ghoTestApplication 

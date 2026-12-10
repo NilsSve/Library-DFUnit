@@ -9,12 +9,13 @@ Use DFUNit\Results\ResultCollector.pkg
 //       <testcase classname name assertions time>              fixture inside a fixture is a suite of its
 //         <failure message type>text</failure>                 own named by its path ("A / B"); nested
 //         <error message type>text</error>                     suites are not read by every tool
+//         <skipped message/>                                   a test that called Skip (0.1.4)
 //       </testcase>
 //     </testsuite>
 //   </testsuites>
 //
 // tests / failures / errors count TEST CASES, as JUnit does: a test with failed assertions is one failure,
-// a test with an unexpected error is one error. Every attribute value and text is escaped, so a message
+// a test with an unexpected error is one error, a skipped test is one skipped. Every attribute value and text is escaped, so a message
 // with a quote, '<' or '&' keeps the file readable. Times are seconds with three decimals. Every number
 // goes through String(): SFormat writes an Integer 0 as an empty text.
 
@@ -140,6 +141,10 @@ Class cDFUnitXMLReporter is a cDFUnitResultCollector_Mixin
                 XmlEscape(Self, sMessage), XmlEscape(Self, sText)))
         Loop
 
+        If (oTestResult.bSkipped) Begin
+            Send Write (SFormat('<skipped message="%1"/>', XmlEscape(Self, oTestResult.sSkipReason)))
+        End
+
         Send Write '</testcase>'
     End_Procedure
 
@@ -147,7 +152,7 @@ Class cDFUnitXMLReporter is a cDFUnitResultCollector_Mixin
     {Visibility=Private}
     Procedure WriteFixture Handle hFixture
         tDFUnitFixtureResult oFixtureResult
-        Integer iIterator iMaxIndex iFailures iErrors iMilliseconds
+        Integer iIterator iMaxIndex iFailures iErrors iSkipped iMilliseconds
         String sName
 
         Get ResultOfFixture hFixture to oFixtureResult
@@ -164,10 +169,13 @@ Class cDFUnitXMLReporter is a cDFUnitResultCollector_Mixin
                 Else If (oFixtureResult.aTestResults[iIterator].ulFailedAssertions > 0) Begin
                     Increment iFailures
                 End
+                Else If (oFixtureResult.aTestResults[iIterator].bSkipped) Begin
+                    Increment iSkipped
+                End
                 Move (iMilliseconds + TestMilliseconds(Self, oFixtureResult.aTestResults[iIterator])) to iMilliseconds
             Loop
-            Send Write (SFormat('<testsuite name="%1" tests="%2" failures="%3" errors="%4" skipped="0" time="%5">', ;
-                XmlEscape(Self, sName), String(iMaxIndex + 1), String(iFailures), String(iErrors), SecondsText(Self, iMilliseconds)))
+            Send Write (SFormat('<testsuite name="%1" tests="%2" failures="%3" errors="%4" skipped="%5" time="%6">', ;
+                XmlEscape(Self, sName), String(iMaxIndex + 1), String(iFailures), String(iErrors), String(iSkipped), SecondsText(Self, iMilliseconds)))
             For iIterator from 0 to iMaxIndex
                 Send WriteTest oFixtureResult.aTestResults[iIterator] sName
             Loop
@@ -181,9 +189,9 @@ Class cDFUnitXMLReporter is a cDFUnitResultCollector_Mixin
     End_Procedure
 
     // The totals of a fixture and every fixture inside it: test cases, failed ones, ones with an error,
-    // and milliseconds.
+    // skipped ones, and milliseconds.
     {Visibility=Private}
-    Procedure AddTotals Handle hFixture Integer ByRef iTests Integer ByRef iFailures Integer ByRef iErrors Integer ByRef iMilliseconds
+    Procedure AddTotals Handle hFixture Integer ByRef iTests Integer ByRef iFailures Integer ByRef iErrors Integer ByRef iSkipped Integer ByRef iMilliseconds
         tDFUnitFixtureResult oFixtureResult
         Integer iIterator
         Get ResultOfFixture hFixture to oFixtureResult
@@ -195,16 +203,19 @@ Class cDFUnitXMLReporter is a cDFUnitResultCollector_Mixin
             Else If (oFixtureResult.aTestResults[iIterator].ulFailedAssertions > 0) Begin
                 Increment iFailures
             End
+            Else If (oFixtureResult.aTestResults[iIterator].bSkipped) Begin
+                Increment iSkipped
+            End
             Move (iMilliseconds + TestMilliseconds(Self, oFixtureResult.aTestResults[iIterator])) to iMilliseconds
         Loop
         For iIterator from 0 to (SizeOfArray(oFixtureResult.ahChildFixtures) - 1)
-            Send AddTotals oFixtureResult.ahChildFixtures[iIterator] (&iTests) (&iFailures) (&iErrors) (&iMilliseconds)
+            Send AddTotals oFixtureResult.ahChildFixtures[iIterator] (&iTests) (&iFailures) (&iErrors) (&iSkipped) (&iMilliseconds)
         Loop
     End_Procedure
 
     {Visibility=Private}
     Procedure Finish Handle hEnv
-        Integer iChannel iTests iFailures iErrors iMilliseconds
+        Integer iChannel iTests iFailures iErrors iSkipped iMilliseconds
         Boolean bExists
         String sFileName
 
@@ -224,9 +235,9 @@ Class cDFUnitXMLReporter is a cDFUnitResultCollector_Mixin
 #ELSE
         Send Write '<?xml version="1.0" encoding="UTF-8"?>'
 #ENDIF
-        Send AddTotals ghoTestApplication (&iTests) (&iFailures) (&iErrors) (&iMilliseconds)
-        Send Write (SFormat('<testsuites name="%1" tests="%2" failures="%3" errors="%4" time="%5">', ;
-            XmlEscape(Self, FixtureName(ghoTestApplication)), String(iTests), String(iFailures), String(iErrors), SecondsText(Self, iMilliseconds)))
+        Send AddTotals ghoTestApplication (&iTests) (&iFailures) (&iErrors) (&iSkipped) (&iMilliseconds)
+        Send Write (SFormat('<testsuites name="%1" tests="%2" failures="%3" errors="%4" skipped="%5" time="%6">', ;
+            XmlEscape(Self, FixtureName(ghoTestApplication)), String(iTests), String(iFailures), String(iErrors), String(iSkipped), SecondsText(Self, iMilliseconds)))
 
         Send WriteFixture ghoTestApplication
 

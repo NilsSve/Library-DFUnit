@@ -15,6 +15,8 @@ Class cDFUnitStatisticsCollector_Mixin is a Mixin
         Property UBigInt pulTotalTests 0
         { Visibility=Private }
         Property UBigInt pulTotalSucceededTests 0
+        { Visibility=Private }
+        Property UBigInt pulTotalSkippedTests 0
     End_Procedure
     
     { Visibility=Private }
@@ -25,6 +27,7 @@ Class cDFUnitStatisticsCollector_Mixin is a Mixin
         
         Set pulTotalTests to 0
         Set pulTotalSucceededTests to 0
+        Set pulTotalSkippedTests to 0
     End_Procedure
     
     { Visibility=Private }
@@ -44,6 +47,14 @@ Class cDFUnitStatisticsCollector_Mixin is a Mixin
     End_Procedure
     
     { Visibility=Private }
+    Procedure IncreaseTotalSkippedTests
+        UBigInt ulTotalSkippedTests
+        Get pulTotalSkippedTests to ulTotalSkippedTests
+        Increment ulTotalSkippedTests
+        Set pulTotalSkippedTests to ulTotalSkippedTests
+    End_Procedure
+
+    { Visibility=Private }
     Function TotalTests Returns UBigInt
         Function_Return (pulTotalTests(Self))
     End_Function
@@ -53,9 +64,15 @@ Class cDFUnitStatisticsCollector_Mixin is a Mixin
         Function_Return (pulTotalSucceededTests(Self))
     End_Function
     
+    // The tests that called Skip, and did not fail.
+    { Visibility=Private }
+    Function TotalSkippedTests Returns UBigInt
+        Function_Return (pulTotalSkippedTests(Self))
+    End_Function
+
     { Visibility=Private }
     Function TotalFailedTests Returns UBigInt
-        Function_Return (TotalTests(Self) - TotalSucceededTests(Self))
+        Function_Return (TotalTests(Self) - TotalSucceededTests(Self) - TotalSkippedTests(Self))
     End_Function
     
     { Visibility=Private }
