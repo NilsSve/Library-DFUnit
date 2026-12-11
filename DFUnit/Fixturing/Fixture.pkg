@@ -16,6 +16,14 @@ Class cDFUnitFixture is a cObject
         Send Define_cDFUnitTestCollector_Mixin
         
         Property String psTestFixtureName ""
+        // The test group of this fixture - "database", "slow", ... - which --group, --include-group and
+        // --exclude-group name. A fixture without one is in the group of the fixture it lies in; a test
+        // outside every group is in none, and only --group leaves it out. Since 0.1.5.
+        Property String psTestGroup ""
+        // True: the tests of this fixture's group run only when the group is asked for, with --group or
+        // --include-group - for tests that are slow, or need something set up that a plain run should
+        // not touch (a copy of the database). Read from the same fixture as psTestGroup. Since 0.1.5.
+        Property Boolean pbTestGroupOnRequest False
     End_Procedure
     
     Procedure End_Construct_Object 

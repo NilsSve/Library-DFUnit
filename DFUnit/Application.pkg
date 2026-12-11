@@ -92,6 +92,10 @@ Class cDFUnitTestApplication is a cDFUnitFixture
                     Send DFUnit_ConsoleWriteLn "  -o, --output <file>  also write the results as JUnit XML, for a build server"
                     Send DFUnit_ConsoleWriteLn "  -f, --filter <text>  run only the tests whose name contains <text>; several texts"
                     Send DFUnit_ConsoleWriteLn "                       separated by ';', or the option repeated, select more tests"
+                    Send DFUnit_ConsoleWriteLn "  --group <names>      run only the tests of these test groups (psTestGroup); several"
+                    Send DFUnit_ConsoleWriteLn "                       names separated by ';', or the option repeated"
+                    Send DFUnit_ConsoleWriteLn "  --include-group <names>  also run these on-request groups (pbTestGroupOnRequest)"
+                    Send DFUnit_ConsoleWriteLn "  --exclude-group <names>  leave the tests of these groups out"
                     Send DFUnit_ConsoleWriteLn "  -l, --list           print the names of the tests (those --filter selects) and exit"
                     Send DFUnit_ConsoleWriteLn "  --coverage <file>    write the names of the methods the tests called to <file>; needs"
                     Send DFUnit_ConsoleWriteLn "                       Define DFUNIT_ENABLE_COVERAGE for 1 before Use DFUnit.pkg"
@@ -110,6 +114,14 @@ Class cDFUnitTestApplication is a cDFUnitFixture
                     End
                     Increment iIndex
                     Send AddTestFilters (Argument(hoCommandLine, iIndex))
+                    Case Break
+                Case (sArgument = "--group" or sArgument = "--include-group" or sArgument = "--exclude-group")
+                    If (iArgCount - iIndex <= 0) Begin
+                        Send DFUnit_ConsoleWriteLn ("No group name has been specified after " + sArgument + ".")
+                        Send DFUnit_ConsoleExit -1
+                    End
+                    Increment iIndex
+                    Send AddTestGroups sArgument (Argument(hoCommandLine, iIndex))
                     Case Break
                 Case (sArgument = "-c" or sArgument = "--console")
                     Set pbUseUI to False
@@ -180,6 +192,42 @@ Class cDFUnitTestApplication is a cDFUnitFixture
         Set pasTestFilters to asFilters
     End_Procedure
 
+    // Adds the group names of one --group / --include-group / --exclude-group argument (sOption):
+    // several may be given in one, separated by ';'.
+    { Visibility=Private }
+    Procedure AddTestGroups String sOption String sArgument
+        String[] asGroups asParts
+        Integer iIterator
+        String sPart
+        Case Begin
+            Case (sOption = "--group")
+                Get pasOnlyGroups to asGroups
+                Case Break
+            Case (sOption = "--include-group")
+                Get pasIncludeGroups to asGroups
+                Case Break
+            Case Else
+                Get pasExcludeGroups to asGroups
+        Case End
+        Move (StrSplitToArray(sArgument, ";")) to asParts
+        For iIterator from 0 to (SizeOfArray(asParts) - 1)
+            Move (Trim(asParts[iIterator])) to sPart
+            If (sPart <> "") Begin
+                Move sPart to asGroups[SizeOfArray(asGroups)]
+            End
+        Loop
+        Case Begin
+            Case (sOption = "--group")
+                Set pasOnlyGroups to asGroups
+                Case Break
+            Case (sOption = "--include-group")
+                Set pasIncludeGroups to asGroups
+                Case Break
+            Case Else
+                Set pasExcludeGroups to asGroups
+        Case End
+    End_Procedure
+
     // -l / --list: one line per selected test, then the count, and exit 0 - nothing is run.
     { Visibility=Private }
     Procedure ListTests
@@ -202,9 +250,9 @@ Class cDFUnitTestApplication is a cDFUnitFixture
         If (pbListTests(Self)) Begin
             Send ListTests
         End
-        // A filter that selects nothing is a mistake (a typo in a build script), never a green build.
-        If ((SizeOfArray(pasTestFilters(Self)) > 0) and (FixtureHasSelectedTests(Self, Self) = False)) Begin
-            Send DFUnit_ConsoleWriteLn "No test matches the filter. Use --list to see the test names."
+        // A filter or --group that selects nothing is a mistake (a typo in a build script), never a green build.
+        If (((SizeOfArray(pasTestFilters(Self)) > 0) or (SizeOfArray(pasOnlyGroups(Self)) > 0)) and (FixtureHasSelectedTests(Self, Self) = False)) Begin
+            Send DFUnit_ConsoleWriteLn "No test matches the filter or the group. Use --list to see the test names."
             Send DFUnit_ConsoleExit -1
         End
         Get pbUseUI to bUseUI

@@ -282,6 +282,22 @@ error.
 is given again. A fixture with no selected test is skipped completely, its one-time setup included. A
 filter that selects nothing ends the run with -1, so a typo in a build script never gives a green build.
 
+**Test groups** (0.1.5). A fixture can be put in a test group, and every fixture inside it is in that
+group too:
+
+```
+Object oCustomerTableTests is a cTestFixture
+    Set psTestGroup to "database"
+    Set pbTestGroupOnRequest to True    // run only when asked for
+    ...
+```
+
+`--group <names>` runs only the tests of these groups. `--include-group <names>` also runs on-request
+groups (`pbTestGroupOnRequest`), which a plain run leaves out - for tests that are slow, or that need
+something set up a plain run should not touch, such as a copy of the database. `--exclude-group <names>`
+leaves groups out. Several names are separated by `;`, names ignore case, and the group options combine
+with `--filter`. A `--group` that selects nothing ends the run with -1, like a filter.
+
 `--list (-l)`, prints the full names of the tests - or of the tests that `--filter` selects - in the order
 they run, and exits without running them. A full name is the path of fixtures and the test, for example
 `Calendar / Easter / Test Easter Sunday 2026`; it is what `--filter` matches.
@@ -290,6 +306,9 @@ they run, and exits without running them. A full name is the path of fixtures an
 UnitTests64.exe -c -o test_results.xml                 all tests, JUnit XML for the build server
 UnitTests64.exe -c -f "Easter;Whitsun"                 only the tests with Easter or Whitsun in the name
 UnitTests64.exe -l -f Easter                           list them first
+UnitTests64.exe -c --group database                    only the "database" group
+UnitTests64.exe -c --include-group database            all tests, the on-request "database" group too
+UnitTests64.exe -c --exclude-group slow                all tests except the "slow" group
 ```
 
 `--coverage <file>`, writes the names of the methods the test run called to `<file>`, one a line, in

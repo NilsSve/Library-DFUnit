@@ -8,6 +8,11 @@ Class cDFUnitFixtureRunner_Mixin is a Mixin
         Property Handle phCurrentFixture 0
         // The --filter texts: a test runs when its full name contains one of them. Empty = all tests.
         Property String[] pasTestFilters
+        // The test-group options (0.1.5): --group (only these groups), --include-group (also these
+        // on-request groups) and --exclude-group (not these). Group names ignore case.
+        Property String[] pasOnlyGroups
+        Property String[] pasIncludeGroups
+        Property String[] pasExcludeGroups
     End_Procedure
     
     // ---- Test names and the --filter option ------------------------------------------------------
@@ -47,14 +52,85 @@ Class cDFUnitFixtureRunner_Mixin is a Mixin
         Function_Return (sPath + " / " + TestName(hTest))
     End_Function
 
-    // True when no filter is set, or when the test's full name contains one of the filter texts. The
-    // comparison ignores case, and an underscore counts as a space - test names are made from procedure
-    // names with the underscores turned into spaces, so both spellings select the same test.
+    // ---- Test groups (0.1.5) ---------------------------------------------------------------------
+
+    // The fixture that sets the group of the tests in hFixture: hFixture itself when it has a
+    // psTestGroup, else the nearest fixture it lies in that has one. 0 = the tests are in no group.
+    { Visibility=Private }
+    Function TestGroupFixture Handle hFixture Returns Handle
+        Handle hObj
+        Boolean bFixture
+        Move hFixture to hObj
+        While ((hObj <> 0) and (hObj <> ghoTestApplication) and (hObj <> Desktop))
+            Get IsObjectOfClass of hObj (RefClass(cDFUnitFixture)) to bFixture
+            If (bFixture) Begin
+                If (psTestGroup(hObj) <> "") Begin
+                    Function_Return hObj
+                End
+            End
+            Move (Parent(hObj)) to hObj
+        Loop
+        Function_Return 0
+    End_Function
+
+    // The test group of the tests in hFixture, "" = none.
+    Function TestGroup Handle hFixture Returns String
+        Handle hGroupFixture
+        Get TestGroupFixture hFixture to hGroupFixture
+        If (hGroupFixture = 0) Begin
+            Function_Return ""
+        End
+        Function_Return (psTestGroup(hGroupFixture))
+    End_Function
+
+    { Visibility=Private }
+    Function GroupIsListed String sGroup String[] asGroups Returns Boolean
+        Integer iIterator
+        For iIterator from 0 to (SizeOfArray(asGroups) - 1)
+            If (Lowercase(asGroups[iIterator]) = Lowercase(sGroup)) Begin
+                Function_Return True
+            End
+        Loop
+        Function_Return False
+    End_Function
+
+    // Whether the group options let the tests of hFixture run: --exclude-group leaves a group out;
+    // --group runs only the groups it names; without --group every test runs except those of an
+    // on-request group (pbTestGroupOnRequest) that --include-group does not name.
+    { Visibility=Private }
+    Function FixtureGroupIsSelected Handle hFixture Returns Boolean
+        Handle hGroupFixture
+        String sGroup
+        Get TestGroupFixture hFixture to hGroupFixture
+        If (hGroupFixture <> 0) Begin
+            Get psTestGroup of hGroupFixture to sGroup
+        End
+        If (GroupIsListed(Self, sGroup, pasExcludeGroups(Self))) Begin
+            Function_Return False
+        End
+        If (SizeOfArray(pasOnlyGroups(Self)) > 0) Begin
+            Function_Return (GroupIsListed(Self, sGroup, pasOnlyGroups(Self)))
+        End
+        If (hGroupFixture <> 0) Begin
+            If (pbTestGroupOnRequest(hGroupFixture)) Begin
+                Function_Return (GroupIsListed(Self, sGroup, pasIncludeGroups(Self)))
+            End
+        End
+        Function_Return True
+    End_Function
+
+    // True when the test's group is selected (FixtureGroupIsSelected), and no filter is set or the
+    // test's full name contains one of the filter texts. The name comparison ignores case, and an
+    // underscore counts as a space - test names are made from procedure names with the underscores
+    // turned into spaces, so both spellings select the same test.
     { Visibility=Private }
     Function TestIsSelected Handle hFixture Handle hTest Returns Boolean
         String[] asFilters
         String sName sFilter
         Integer iIterator
+        If (FixtureGroupIsSelected(Self, hFixture) = False) Begin
+            Function_Return False
+        End
         Get pasTestFilters to asFilters
         If (SizeOfArray(asFilters) = 0) Begin
             Function_Return True
